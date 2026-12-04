@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>TickForge.Core</AssemblyName>
+    <RootNamespace>TickForge.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

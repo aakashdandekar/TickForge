@@ -1,0 +1,58 @@
+pkgname=tickforge
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Native Linux .NET 10 Trading Workstation'
+arch=('x86_64')
+license=('custom')
+depends=(
+  'dotnet-runtime-10.0'
+  'fontconfig'
+  'freetype2'
+  'libx11'
+  'libxrandr'
+  'libxi'
+  'libxcursor'
+  'libxext'
+  'libice'
+  'libsm'
+  'libglvnd'
+  'wayland'
+  'libxkbcommon'
+)
+makedepends=('dotnet-sdk-10.0')
+options=('!strip' '!debug')
+
+build() {
+  local repo_root
+  repo_root="$(cd "$startdir/../.." && pwd)"
+  local restore_args=()
+  # shortcut: reuse existing restore assets when offline; clear obj/ to force NuGet restore
+  if [ -f "$repo_root/src/TickForge.App/obj/project.assets.json" ]; then
+    restore_args=(--no-restore)
+  fi
+
+  DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet publish \
+    "$repo_root/src/TickForge.App/TickForge.App.csproj" \
+    -c Release \
+    "${restore_args[@]}" \
+    -o "$srcdir/publish"
+
+  rm -f "$srcdir/publish/TickForge.App" "$srcdir/publish"/*.pdb
+  find "$srcdir/publish/runtimes" -mindepth 1 -maxdepth 1 ! -name 'linux-x64' -exec rm -rf {} +
+}
+
+package() {
+  local repo_root
+  repo_root="$(cd "$startdir/../.." && pwd)"
+
+  install -dm755 "$pkgdir/usr/lib/$pkgname"
+  cp -r --no-preserve=ownership "$srcdir/publish/." "$pkgdir/usr/lib/$pkgname/"
+  chmod -R u=rwX,go=rX "$pkgdir/usr/lib/$pkgname"
+
+  install -dm755 "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nexec dotnet /usr/lib/%s/TickForge.App.dll "$@"\n' "$pkgname" > "$pkgdir/usr/bin/$pkgname"
+  chmod 755 "$pkgdir/usr/bin/$pkgname"
+
+  install -Dm644 "$repo_root/app/tickforge.desktop" "$pkgdir/usr/share/applications/tickforge.desktop"
+  install -Dm644 "$repo_root/app/tickforge.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/tickforge.svg"
+}

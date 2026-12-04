@@ -1,0 +1,11 @@
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/bin/Release/net10.0/TickForge.Core.deps.json
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/bin/Release/net10.0/TickForge.Core.dll
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/bin/Release/net10.0/TickForge.Core.pdb
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/TickForge.Core.GeneratedMSBuildEditorConfig.editorconfig
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/TickForge.Core.AssemblyInfoInputs.cache
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/TickForge.Core.AssemblyInfo.cs
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/TickForge.Core.csproj.CoreCompileInputs.cache
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/TickForge.Core.dll
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/refint/TickForge.Core.dll
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/TickForge.Core.pdb
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Core/obj/Release/net10.0/ref/TickForge.Core.dll

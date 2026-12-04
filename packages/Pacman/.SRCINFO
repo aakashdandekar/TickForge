@@ -1,0 +1,24 @@
+pkgbase = tickforge
+	pkgdesc = Native Linux .NET 10 Trading Workstation
+	pkgver = 1.0.0
+	pkgrel = 1
+	arch = x86_64
+	license = custom
+	makedepends = dotnet-sdk-10.0
+	depends = dotnet-runtime-10.0
+	depends = fontconfig
+	depends = freetype2
+	depends = libx11
+	depends = libxrandr
+	depends = libxi
+	depends = libxcursor
+	depends = libxext
+	depends = libice
+	depends = libsm
+	depends = libglvnd
+	depends = wayland
+	depends = libxkbcommon
+	options = !strip
+	options = !debug
+
+pkgname = tickforge

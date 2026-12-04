@@ -1,0 +1,15 @@
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/bin/Release/net10.0/TickForge.Vendors.Binance.deps.json
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/bin/Release/net10.0/TickForge.Vendors.Binance.dll
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/bin/Release/net10.0/TickForge.Vendors.Binance.pdb
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/bin/Release/net10.0/TickForge.Core.dll
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/bin/Release/net10.0/TickForge.Core.pdb
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForge.Vendors.Binance.csproj.AssemblyReference.cache
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForge.Vendors.Binance.GeneratedMSBuildEditorConfig.editorconfig
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForge.Vendors.Binance.AssemblyInfoInputs.cache
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForge.Vendors.Binance.AssemblyInfo.cs
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForge.Vendors.Binance.csproj.CoreCompileInputs.cache
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForg.BBD2FEB5.Up2Date
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForge.Vendors.Binance.dll
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/refint/TickForge.Vendors.Binance.dll
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/TickForge.Vendors.Binance.pdb
+/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/obj/Release/net10.0/ref/TickForge.Vendors.Binance.dll

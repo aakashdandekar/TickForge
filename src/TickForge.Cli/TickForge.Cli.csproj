@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>TickForge.Cli</AssemblyName>
+    <RootNamespace>TickForge.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TickForge.Core\TickForge.Core.csproj" />
+    <ProjectReference Include="..\TickForge.Vendors.Binance\TickForge.Vendors.Binance.csproj" />
+  </ItemGroup>
+</Project>

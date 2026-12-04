@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "MnegoJ7e12U=",
+  "success": true,
+  "projectFilePath": "/home/aakashd/Projects/quantower-reverse-engineer/src/TickForge.Vendors.Binance/TickForge.Vendors.Binance.csproj",
+  "expectedPackageFiles": [
+    "/home/aakashd/.nuget/packages/microsoft.aspnetcore.app.ref/10.0.13/microsoft.aspnetcore.app.ref.10.0.13.nupkg.sha512"
+  ],
+  "logs": []
+}
