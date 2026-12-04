@@ -7,6 +7,8 @@ Version:        1.0.0
 Release:        1%{?dist}
 Summary:        Native Linux .NET 10 Trading Workstation
 License:        Apache-2.0
+URL:            https://github.com/aakashdandekar/TickForge
+Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 ExclusiveArch:  x86_64
 
 BuildRequires:  dotnet-sdk-10.0
@@ -30,18 +32,15 @@ High-performance Avalonia and Skia trading workstation with lock-free
 market data engine, DOM ladder, and chart rendering.
 
 %prep
-%{!?repo_root:%global repo_root %(cd %{_specdir}/../.. && pwd)}
+%autosetup -n TickForge-%{version}
 
 %build
-RESTORE_ARG=""
-if [ -f "%{repo_root}/src/TickForge.App/obj/project.assets.json" ]; then
-  RESTORE_ARG="--no-restore"
-fi
-DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet publish \
-  "%{repo_root}/src/TickForge.App/TickForge.App.csproj" \
-  -c Release \
-  $RESTORE_ARG \
-  -o "%{_builddir}/%{name}-%{version}-publish"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+export DOTNET_NOLOGO=1
+export HOME=%{_builddir}/dotnet-home
+mkdir -p "$HOME"
+dotnet publish src/TickForge.App/TickForge.App.csproj -c Release -o "%{_builddir}/%{name}-%{version}-publish"
 
 %install
 rm -rf %{buildroot}
@@ -55,15 +54,16 @@ install -dm755 %{buildroot}%{_bindir}
 printf '#!/bin/sh\nexec dotnet %s/TickForge.App.dll "$@"\n' '%{_libdir}/%{name}' > %{buildroot}%{_bindir}/%{name}
 chmod 755 %{buildroot}%{_bindir}/%{name}
 
-install -Dm644 "%{repo_root}/packages/tickforge.desktop" %{buildroot}%{_datadir}/applications/tickforge.desktop
-install -Dm644 "%{repo_root}/packages/tickforge.svg" %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/tickforge.svg
+install -Dm644 packages/tickforge.desktop %{buildroot}%{_datadir}/applications/tickforge.desktop
+install -Dm644 packages/tickforge.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/tickforge.svg
 
 %files
+%license LICENSE
 %{_bindir}/%{name}
 %{_libdir}/%{name}/
 %{_datadir}/applications/tickforge.desktop
 %{_datadir}/icons/hicolor/scalable/apps/tickforge.svg
 
 %changelog
-* Fri Dec 04 2026 TickForge Maintainers <tickforge@localhost> - 1.0.0-1
-- Initial RPM package
+* Fri Dec 04 2026 Aakash Dandekar <aakashdandekar2006@gmail.com> - 1.0.0-1
+- Initial RPM package for Fedora COPR

@@ -1,0 +1,15 @@
+Source: tickforge
+Section: utils
+Priority: optional
+Maintainer: Aakash Dandekar <aakashdandekar2006@gmail.com>
+Build-Depends: debhelper-compat (= 13), dotnet-sdk-10.0
+Standards-Version: 4.6.2
+Homepage: https://github.com/aakashdandekar/TickForge
+Rules-Requires-Root: no
+
+Package: tickforge
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, dotnet-runtime-10.0, libfontconfig1, libfreetype6, libx11-6, libxrandr2, libxi6, libxcursor1, libxext6, libice6, libsm6, libgl1 | libegl1, libwayland-client0, libxkbcommon0
+Description: Native Linux .NET 10 Trading Workstation
+ High-performance Avalonia and Skia trading workstation with lock-free
+ market data engine, DOM ladder, and chart rendering.

@@ -2,9 +2,11 @@ pkgbase = tickforge
 	pkgdesc = Native Linux .NET 10 Trading Workstation
 	pkgver = 1.0.0
 	pkgrel = 1
+	url = https://github.com/aakashdandekar/TickForge
 	arch = x86_64
 	license = Apache-2.0
 	makedepends = dotnet-sdk-10.0
+	makedepends = git
 	depends = dotnet-runtime-10.0
 	depends = fontconfig
 	depends = freetype2
@@ -20,5 +22,7 @@ pkgbase = tickforge
 	depends = libxkbcommon
 	options = !strip
 	options = !debug
+	source = tickforge::git+https://github.com/aakashdandekar/TickForge.git#tag=v1.0.0
+	sha256sums = SKIP
 
 pkgname = tickforge

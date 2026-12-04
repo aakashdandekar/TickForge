@@ -1,0 +1,38 @@
+#!/usr/bin/make -f
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+export DOTNET_NOLOGO=1
+export HOME=$(CURDIR)/.dotnet-home
+export NUGET_PACKAGES=$(CURDIR)/.nuget-pkgs
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	rm -rf $(CURDIR)/.dotnet-home $(CURDIR)/.nuget-pkgs $(CURDIR)/.publish $(CURDIR)/nuget.offline.config
+	find src -maxdepth 2 \( -name bin -o -name obj \) -prune -exec rm -rf {} +
+
+override_dh_auto_build:
+	mkdir -p $(HOME) $(NUGET_PACKAGES)
+	if [ -d "$(CURDIR)/nupkgs" ]; then \
+		printf '<configuration><packageSources><clear /><add key="local" value="%s/nupkgs" /></packageSources></configuration>\n' "$(CURDIR)" > $(CURDIR)/nuget.offline.config; \
+		dotnet restore src/TickForge.App/TickForge.App.csproj --configfile $(CURDIR)/nuget.offline.config --packages $(NUGET_PACKAGES); \
+		dotnet publish src/TickForge.App/TickForge.App.csproj -c Release --no-restore -o $(CURDIR)/.publish; \
+	else \
+		dotnet publish src/TickForge.App/TickForge.App.csproj -c Release -o $(CURDIR)/.publish; \
+	fi
+	rm -f $(CURDIR)/.publish/TickForge.App $(CURDIR)/.publish/*.pdb
+	find $(CURDIR)/.publish/runtimes -mindepth 1 -maxdepth 1 ! -name 'linux-x64' -exec rm -rf {} +
+	chmod -R u=rwX,go=rX $(CURDIR)/.publish
+
+override_dh_auto_install:
+	install -dm755 $(CURDIR)/debian/tickforge/usr/lib/tickforge
+	cp -r --no-preserve=ownership $(CURDIR)/.publish/. $(CURDIR)/debian/tickforge/usr/lib/tickforge/
+	install -dm755 $(CURDIR)/debian/tickforge/usr/bin
+	printf '#!/bin/sh\nexec dotnet /usr/lib/tickforge/TickForge.App.dll "$$@"\n' > $(CURDIR)/debian/tickforge/usr/bin/tickforge
+	chmod 755 $(CURDIR)/debian/tickforge/usr/bin/tickforge
+	install -Dm644 $(CURDIR)/packages/tickforge.desktop $(CURDIR)/debian/tickforge/usr/share/applications/tickforge.desktop
+	install -Dm644 $(CURDIR)/packages/tickforge.svg $(CURDIR)/debian/tickforge/usr/share/icons/hicolor/scalable/apps/tickforge.svg
+
+override_dh_dwz:
+override_dh_strip:

@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: TickForge
+Upstream-Contact: Aakash Dandekar <aakashdandekar2006@gmail.com>
+Source: https://github.com/aakashdandekar/TickForge
+
+Files: *
+Copyright: 2026 Aakash Dandekar
+License: Apache-2.0
+ On Debian/Ubuntu systems, the full text of the Apache License 2.0
+ can be found in `/usr/share/common-licenses/Apache-2.0'.

@@ -3,44 +3,50 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PKG_NAME="tickforge"
 VERSION="1.0.0"
-ARCH="amd64"
 
-command -v dpkg-deb >/dev/null 2>&1 || {
-  echo "error: dpkg-deb not found (run on Debian/Ubuntu or install dpkg)." >&2
+command -v dpkg-buildpackage >/dev/null 2>&1 || {
+  echo "error: dpkg-buildpackage not found (run on Ubuntu/Debian or install dpkg-dev debhelper)." >&2
   exit 1
 }
 
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+STAGE="$WORK/tickforge-${VERSION}"
+mkdir -p "$STAGE/packages" "$STAGE/nupkgs"
 
-RESTORE_ARGS=()
-if [ -f "$REPO_ROOT/src/TickForge.App/obj/project.assets.json" ]; then
-  RESTORE_ARGS=(--no-restore)
-fi
+cp "$REPO_ROOT/Directory.Build.props" "$REPO_ROOT/LICENSE" "$REPO_ROOT/TickForge.sln" "$STAGE/"
+cp "$REPO_ROOT/packages/tickforge.desktop" "$REPO_ROOT/packages/tickforge.svg" "$STAGE/packages/"
+cp -r --no-preserve=ownership "$REPO_ROOT/src" "$STAGE/src"
+find "$STAGE/src" -maxdepth 2 \( -name bin -o -name obj \) -prune -exec rm -rf {} +
+cp -r --no-preserve=ownership "$SCRIPT_DIR/debian" "$STAGE/debian"
+chmod 755 "$STAGE/debian/rules"
 
-DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet publish \
-  "$REPO_ROOT/src/TickForge.App/TickForge.App.csproj" \
-  -c Release \
-  "${RESTORE_ARGS[@]}" \
-  -o "$STAGE/usr/lib/$PKG_NAME"
+DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 dotnet restore "$REPO_ROOT/src/TickForge.App/TickForge.App.csproj"
 
-rm -f "$STAGE/usr/lib/$PKG_NAME/TickForge.App" "$STAGE/usr/lib/$PKG_NAME"/*.pdb
-find "$STAGE/usr/lib/$PKG_NAME/runtimes" -mindepth 1 -maxdepth 1 ! -name 'linux-x64' -exec rm -rf {} +
-chmod -R u=rwX,go=rX "$STAGE/usr/lib/$PKG_NAME"
+python3 -B - "$REPO_ROOT/src/TickForge.App/obj/project.assets.json" "$HOME/.nuget/packages" "$STAGE/nupkgs" << 'EOF'
+import json, shutil, sys
+from pathlib import Path
 
-install -dm755 "$STAGE/usr/bin" "$STAGE/DEBIAN"
-printf '#!/bin/sh\nexec dotnet /usr/lib/%s/TickForge.App.dll "$@"\n' "$PKG_NAME" > "$STAGE/usr/bin/$PKG_NAME"
-chmod 755 "$STAGE/usr/bin/$PKG_NAME"
+assets = json.loads(Path(sys.argv[1]).read_text())
+nuget_root = Path(sys.argv[2])
+out_dir = Path(sys.argv[3])
+copied = 0
+for info in assets.get("libraries", {}).values():
+    if info.get("type") == "package":
+        pkg_dir = nuget_root / info["path"]
+        for nupkg in pkg_dir.glob("*.nupkg"):
+            shutil.copy2(nupkg, out_dir / nupkg.name)
+            copied += 1
+asp_ref = nuget_root / "microsoft.aspnetcore.app.ref"
+if asp_ref.exists():
+    for nupkg in asp_ref.rglob("*.nupkg"):
+        shutil.copy2(nupkg, out_dir / nupkg.name)
+        copied += 1
+if copied == 0:
+    raise SystemExit("error: no .nupkg files found in NuGet cache")
+print(f"Bundled {copied} .nupkg files into ./nupkgs")
+EOF
 
-install -Dm644 "$REPO_ROOT/packages/tickforge.desktop" "$STAGE/usr/share/applications/tickforge.desktop"
-install -Dm644 "$REPO_ROOT/packages/tickforge.svg" "$STAGE/usr/share/icons/hicolor/scalable/apps/tickforge.svg"
-
-cp "$SCRIPT_DIR/control" "$STAGE/DEBIAN/control"
-INSTALLED_KB="$(du -sk "$STAGE/usr" | cut -f1)"
-printf 'Installed-Size: %s\n' "$INSTALLED_KB" >> "$STAGE/DEBIAN/control"
-
-OUT_DEB="$SCRIPT_DIR/${PKG_NAME}_${VERSION}_${ARCH}.deb"
-dpkg-deb --build --root-owner-group "$STAGE" "$OUT_DEB"
-echo "Built $OUT_DEB"
+(cd "$STAGE" && dpkg-buildpackage -S -sa)
+find "$WORK" -maxdepth 1 -type f \( -name '*.dsc' -o -name '*.changes' -o -name '*.tar.*' -o -name '*.buildinfo' \) -exec cp -v {} "$SCRIPT_DIR/" \;
