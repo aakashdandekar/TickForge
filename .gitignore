@@ -1,2 +1,9 @@
 Quantower.exe
-architechture.md
+architecture.md
+.planning/
+**/bin/
+**/obj/
+packages/Pacman/src/
+packages/Pacman/pkg/
+packages/Debian/*.deb
+packages/RPM/*.rpm

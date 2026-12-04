@@ -34,8 +34,8 @@ install -dm755 "$STAGE/usr/bin" "$STAGE/DEBIAN"
 printf '#!/bin/sh\nexec dotnet /usr/lib/%s/TickForge.App.dll "$@"\n' "$PKG_NAME" > "$STAGE/usr/bin/$PKG_NAME"
 chmod 755 "$STAGE/usr/bin/$PKG_NAME"
 
-install -Dm644 "$REPO_ROOT/app/tickforge.desktop" "$STAGE/usr/share/applications/tickforge.desktop"
-install -Dm644 "$REPO_ROOT/app/tickforge.svg" "$STAGE/usr/share/icons/hicolor/scalable/apps/tickforge.svg"
+install -Dm644 "$REPO_ROOT/packages/tickforge.desktop" "$STAGE/usr/share/applications/tickforge.desktop"
+install -Dm644 "$REPO_ROOT/packages/tickforge.svg" "$STAGE/usr/share/icons/hicolor/scalable/apps/tickforge.svg"
 
 cp "$SCRIPT_DIR/control" "$STAGE/DEBIAN/control"
 INSTALLED_KB="$(du -sk "$STAGE/usr" | cut -f1)"

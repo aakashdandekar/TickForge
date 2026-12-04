@@ -6,7 +6,7 @@ Name:           tickforge
 Version:        1.0.0
 Release:        1%{?dist}
 Summary:        Native Linux .NET 10 Trading Workstation
-License:        Proprietary
+License:        Apache-2.0
 ExclusiveArch:  x86_64
 
 BuildRequires:  dotnet-sdk-10.0
@@ -55,8 +55,8 @@ install -dm755 %{buildroot}%{_bindir}
 printf '#!/bin/sh\nexec dotnet %s/TickForge.App.dll "$@"\n' '%{_libdir}/%{name}' > %{buildroot}%{_bindir}/%{name}
 chmod 755 %{buildroot}%{_bindir}/%{name}
 
-install -Dm644 "%{repo_root}/app/tickforge.desktop" %{buildroot}%{_datadir}/applications/tickforge.desktop
-install -Dm644 "%{repo_root}/app/tickforge.svg" %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/tickforge.svg
+install -Dm644 "%{repo_root}/packages/tickforge.desktop" %{buildroot}%{_datadir}/applications/tickforge.desktop
+install -Dm644 "%{repo_root}/packages/tickforge.svg" %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/tickforge.svg
 
 %files
 %{_bindir}/%{name}

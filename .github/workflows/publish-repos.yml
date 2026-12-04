@@ -1,0 +1,217 @@
+name: Publish Linux Package Repositories
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-debian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Debian packaging tools
+        run: sudo apt-get update && sudo apt-get install -y dpkg-dev apt-utils gnupg
+
+      - name: Build .deb and APT repository
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          chmod +x packages/Debian/build.sh
+          ./packages/Debian/build.sh
+
+          mkdir -p site/debian/pool/main/t/tickforge site/debian/dists/stable/main/binary-amd64
+          cp packages/Debian/*.deb site/debian/pool/main/t/tickforge/
+          (cd site/debian && dpkg-scanpackages -m pool/main > dists/stable/main/binary-amd64/Packages)
+          gzip -9 -k -f site/debian/dists/stable/main/binary-amd64/Packages
+
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="TickForge" \
+            -o APT::FTPArchive::Release::Label="TickForge" \
+            -o APT::FTPArchive::Release::Suite="stable" \
+            -o APT::FTPArchive::Release::Codename="stable" \
+            -o APT::FTPArchive::Release::Architectures="amd64" \
+            -o APT::FTPArchive::Release::Components="main" \
+            release site/debian/dists/stable > site/debian/dists/stable/Release
+
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            export GNUPGHOME="$(mktemp -d)"
+            trap 'rm -rf "$GNUPGHOME"' EXIT
+            printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+            gpg --batch --yes --armor --export "$KEY_ID" > site/gpg.asc
+            printf '%s' "${GPG_PASSPHRASE:-}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --default-key "$KEY_ID" -abs -o site/debian/dists/stable/Release.gpg site/debian/dists/stable/Release
+            printf '%s' "${GPG_PASSPHRASE:-}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --default-key "$KEY_ID" --clearsign -o site/debian/dists/stable/InRelease site/debian/dists/stable/Release
+          else
+            echo "::warning::GPG_PRIVATE_KEY secret not set; APT Release will be unsigned."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repo-debian
+          path: site
+
+  build-rpm:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK and RPM tools
+        run: dnf install -y dotnet-sdk-10.0 rpm-build rpm-sign createrepo_c gnupg2 findutils
+
+      - name: Build .rpm and DNF repository
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          chmod +x packages/RPM/build.sh
+          ./packages/RPM/build.sh
+
+          mkdir -p site/rpm/x86_64
+          cp packages/RPM/*.rpm site/rpm/x86_64/
+
+          GPGCHECK=0
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            export GNUPGHOME="$(mktemp -d)"
+            PASS_FILE="$(mktemp)"
+            trap 'rm -rf "$GNUPGHOME" "$PASS_FILE"' EXIT
+            chmod 600 "$PASS_FILE"
+            printf '%s' "${GPG_PASSPHRASE:-}" > "$PASS_FILE"
+            printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+            gpg --batch --yes --armor --export "$KEY_ID" > site/gpg.asc
+            rpmsign --addsign \
+              --define "_gpg_name $KEY_ID" \
+              --define "__gpg_sign_cmd %{__gpg} gpg --batch --no-verbose --no-armor --pinentry-mode loopback --passphrase-file $PASS_FILE -u %{_gpg_name} -sbo %{__signature_filename} %{__plaintext_filename}" \
+              site/rpm/x86_64/*.rpm
+            GPGCHECK=1
+          else
+            echo "::warning::GPG_PRIVATE_KEY secret not set; RPM packages will be unsigned."
+          fi
+
+          createrepo_c site/rpm/x86_64/
+
+          printf '[tickforge]\nname=TickForge RPM Repository\nbaseurl=https://%s.github.io/%s/rpm/x86_64/\nenabled=1\ngpgcheck=%s\ngpgkey=https://%s.github.io/%s/gpg.asc\n' \
+            "$REPO_OWNER" "$REPO_NAME" "$GPGCHECK" "$REPO_OWNER" "$REPO_NAME" > site/rpm/tickforge.repo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repo-rpm
+          path: site
+
+  build-arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK and makepkg
+        run: pacman -Syu --noconfirm dotnet-sdk base-devel
+
+      - name: Build Arch package and Pacman repository
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          su - builder -c "cd '$GITHUB_WORKSPACE/packages/Pacman' && makepkg -fc"
+
+          mkdir -p site/arch/x86_64
+          cp packages/Pacman/tickforge-*.pkg.tar.zst site/arch/x86_64/
+          repo-add site/arch/x86_64/tickforge.db.tar.zst site/arch/x86_64/tickforge-*.pkg.tar.zst
+
+          # Dereference repo-add symlinks so GitHub Pages serves .db and .files directly.
+          for link in site/arch/x86_64/tickforge.db site/arch/x86_64/tickforge.files; do
+            if [ -L "$link" ]; then
+              target="$(readlink -f "$link")"
+              rm -f "$link"
+              cp "$target" "$link"
+            fi
+          done
+
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            export GNUPGHOME="$(mktemp -d)"
+            trap 'rm -rf "$GNUPGHOME"' EXIT
+            printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+            gpg --batch --yes --armor --export "$KEY_ID" > site/gpg.asc
+            for f in site/arch/x86_64/*.pkg.tar.zst site/arch/x86_64/tickforge.db.tar.zst site/arch/x86_64/tickforge.db; do
+              printf '%s' "${GPG_PASSPHRASE:-}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --default-key "$KEY_ID" -b -o "${f}.sig" "$f"
+            done
+          else
+            echo "::warning::GPG_PRIVATE_KEY secret not set; Arch repo will be unsigned."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repo-arch
+          path: site
+
+  deploy-pages:
+    needs: [build-debian, build-rpm, build-arch]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: _site
+          merge-multiple: true
+
+      - name: Generate landing page
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          BASE_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}"
+          sed 's/^          //' > _site/index.html << EOF
+          <!doctype html>
+          <html lang="en">
+          <head><meta charset="utf-8"><title>TickForge Linux Packages</title></head>
+          <body style="font-family:system-ui,sans-serif;max-width:780px;margin:2rem auto;padding:0 1rem;background:#0b0f17;color:#e2e8f0">
+            <h1>TickForge Linux Package Repositories</h1>
+            <h2>Arch Linux (Pacman)</h2>
+            <pre><code># /etc/pacman.conf
+          [tickforge]
+          SigLevel = Optional TrustAll
+          Server = ${BASE_URL}/arch/\$arch
+
+          sudo pacman -Syu tickforge</code></pre>
+            <h2>Debian / Ubuntu (APT)</h2>
+            <pre><code>curl -fsSL ${BASE_URL}/gpg.asc | sudo gpg --dearmor -o /usr/share/keyrings/tickforge.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/tickforge.gpg] ${BASE_URL}/debian stable main" | sudo tee /etc/apt/sources.list.d/tickforge.list
+          sudo apt update && sudo apt install tickforge</code></pre>
+            <h2>Fedora / RHEL (DNF)</h2>
+            <pre><code>sudo curl -fsSL ${BASE_URL}/rpm/tickforge.repo -o /etc/yum.repos.d/tickforge.repo
+          sudo dnf install tickforge</code></pre>
+          </body>
+          </html>
+          EOF
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

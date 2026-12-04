@@ -3,7 +3,7 @@ pkgver=1.0.0
 pkgrel=1
 pkgdesc='Native Linux .NET 10 Trading Workstation'
 arch=('x86_64')
-license=('custom')
+license=('Apache-2.0')
 depends=(
   'dotnet-runtime-10.0'
   'fontconfig'
@@ -53,6 +53,6 @@ package() {
   printf '#!/bin/sh\nexec dotnet /usr/lib/%s/TickForge.App.dll "$@"\n' "$pkgname" > "$pkgdir/usr/bin/$pkgname"
   chmod 755 "$pkgdir/usr/bin/$pkgname"
 
-  install -Dm644 "$repo_root/app/tickforge.desktop" "$pkgdir/usr/share/applications/tickforge.desktop"
-  install -Dm644 "$repo_root/app/tickforge.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/tickforge.svg"
+  install -Dm644 "$repo_root/packages/tickforge.desktop" "$pkgdir/usr/share/applications/tickforge.desktop"
+  install -Dm644 "$repo_root/packages/tickforge.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/tickforge.svg"
 }
